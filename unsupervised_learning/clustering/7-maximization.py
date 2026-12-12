@@ -24,17 +24,13 @@ def maximization(X, g):
     n, d = X.shape
     k = g.shape[0]
 
-    if (n == 0 or d == 0 or k == 0
-            or g.shape[1] != n
-            or not np.all(np.isfinite(X))
-            or not np.all(np.isfinite(g))
-            or np.any(g < 0)):
+    if (n == 0 or d == 0 or k == 0 or g.shape[1] != n):
         return None, None, None
 
     # Calculate the total probability assigned to each cluster
     nk = np.sum(g, axis=1)
 
-    if np.any(nk <= 0):
+    if np.any(nk == 0):
         return None, None, None
 
     # Calculate the updated priors
