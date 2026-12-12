@@ -15,7 +15,7 @@ def maximization(X, g):
         pi: Updated priors of shape (k,).
         m: Updated means of shape (k, d).
         S: Updated covariance matrices of shape (k, d, d).
-        Returns None, None, None on failure.
+        None, None, None on failure.
     """
     if (not isinstance(X, np.ndarray) or X.ndim != 2
             or not isinstance(g, np.ndarray) or g.ndim != 2):
@@ -24,7 +24,16 @@ def maximization(X, g):
     n, d = X.shape
     k = g.shape[0]
 
-    if n == 0 or d == 0 or k == 0 or g.shape[1] != n:
+    if (n == 0 or d == 0 or k == 0
+            or g.shape[1] != n):
+        return None, None, None
+
+    if (not np.issubdtype(X.dtype, np.number)
+            or not np.issubdtype(g.dtype, np.number)):
+        return None, None, None
+
+    if (not np.all(np.isfinite(X))
+            or not np.all(np.isfinite(g))):
         return None, None, None
 
     nk = np.sum(g, axis=1)
