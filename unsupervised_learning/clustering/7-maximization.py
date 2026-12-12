@@ -24,12 +24,7 @@ def maximization(X, g):
     n, d = X.shape
     k = g.shape[0]
 
-    if (n == 0 or d == 0 or k == 0 or g.shape[1] != n):
-        return None, None, None
-
-    if (not np.all(np.isfinite(X))
-            or not np.all(np.isfinite(g))
-            or np.any(g < 0) or np.any(g > 1)):
+    if n == 0 or d == 0 or k == 0 or g.shape[1] != n:
         return None, None, None
 
     nk = np.sum(g, axis=1)
