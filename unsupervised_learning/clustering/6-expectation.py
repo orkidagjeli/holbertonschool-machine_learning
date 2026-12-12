@@ -17,7 +17,7 @@ def expectation(X, pi, m, S):
 
     Returns:
         g: Posterior probabilities of shape (k, n).
-        l: Total log likelihood.
+        log_likelihood: Total log likelihood.
         Returns None, None on failure.
     """
     if (not isinstance(X, np.ndarray) or X.ndim != 2
