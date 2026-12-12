@@ -33,7 +33,7 @@ def BIC(X, kmin=1, kmax=None, iterations=1000, tol=1e-5, verbose=False):
         return fail
     if kmax is None:
         kmax = n
-    if not isinstance(kmax, int) or isinstance(kmax, bool) or kmax < kmin:
+    if not isinstance(kmax, int) or isinstance(kmax, bool) or kmax <= kmin:
         return fail
     if kmax > n:
         return fail
