@@ -1,54 +1,50 @@
 #!/usr/bin/env python3
-"""Module for the maximization step of a GMM."""
-
+"""Maximization step of the EM algorithm for a GMM"""
 import numpy as np
 
 
 def maximization(X, g):
     """
-    Calculate the maximization step in the EM algorithm.
+    Calculates the maximization step in the EM algorithm for a GMM.
 
-    X is a numpy.ndarray of shape (n, d).
-    g is a numpy.ndarray of shape (k, n).
+    X: numpy.ndarray of shape (n, d), the data set
+    g: numpy.ndarray of shape (k, n), posterior probabilities of each
+       data point for each cluster
 
-    Returns:
-        pi: Updated priors of shape (k,).
-        m: Updated means of shape (k, d).
-        S: Updated covariance matrices of shape (k, d, d).
-        None, None, None on failure.
+    Returns: pi, m, S, or None, None, None on failure
+        pi: numpy.ndarray of shape (k,), updated priors
+        m: numpy.ndarray of shape (k, d), updated centroid means
+        S: numpy.ndarray of shape (k, d, d), updated covariance matrices
     """
-    if (not isinstance(X, np.ndarray) or X.ndim != 2
-            or not isinstance(g, np.ndarray) or g.ndim != 2):
+    if not isinstance(X, np.ndarray) or X.ndim != 2:
+        return None, None, None
+    if not isinstance(g, np.ndarray) or g.ndim != 2:
         return None, None, None
 
     n, d = X.shape
     k = g.shape[0]
-
-    if (n == 0 or d == 0 or k == 0
-            or g.shape[1] != n):
+    if g.shape[1] != n:
         return None, None, None
 
-    if (not np.issubdtype(X.dtype, np.number)
-            or not np.issubdtype(g.dtype, np.number)):
+    # Each data point's posteriors must sum to 1 across the clusters
+    if not np.isclose(g.sum(axis=0), 1).all():
         return None, None, None
 
-    if (not np.all(np.isfinite(X))
-            or not np.all(np.isfinite(g))):
+    # Effective number of points per cluster, shape (k,)
+    Nk = g.sum(axis=1)
+    if np.any(Nk == 0):
         return None, None, None
 
-    nk = np.sum(g, axis=1)
+    # Updated priors, shape (k,)
+    pi = Nk / n
 
-    if np.any(nk == 0):
-        return None, None, None
+    # Updated means, shape (k, d): weighted average of the data
+    m = (g @ X) / Nk[:, np.newaxis]
 
-    pi = nk / n
-    m = np.dot(g, X) / nk[:, np.newaxis]
-
+    # Updated covariances, shape (k, d, d): the only loop, over clusters
     S = np.zeros((k, d, d))
-
     for i in range(k):
-        diff = X - m[i]
-        weighted_diff = g[i, :, np.newaxis] * diff
-        S[i] = np.dot(weighted_diff.T, diff) / nk[i]
+        diff = X - m[i]                                   # (n, d)
+        S[i] = (g[i][:, np.newaxis] * diff).T @ diff / Nk[i]
 
     return pi, m, S
