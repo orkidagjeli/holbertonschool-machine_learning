@@ -1,85 +1,72 @@
 #!/usr/bin/env python3
-"""Module for the Expectation Maximization algorithm."""
-
+"""Expectation maximization for a GMM"""
 import numpy as np
-
 initialize = __import__('4-initialize').initialize
 expectation = __import__('6-expectation').expectation
 maximization = __import__('7-maximization').maximization
 
 
-def expectation_maximization(X, k, iterations=1000, tol=1e-5,
-                             verbose=False):
+def expectation_maximization(X, k, iterations=1000, tol=1e-5, verbose=False):
     """
-    Perform the Expectation Maximization algorithm for a GMM.
+    Performs the expectation maximization for a GMM.
 
-    X is a numpy.ndarray of shape (n, d).
-    k is a positive integer representing the number of clusters.
-    iterations is the maximum number of iterations.
-    tol is the tolerance for the log likelihood.
-    verbose determines whether progress is printed.
+    X: numpy.ndarray of shape (n, d), the data set
+    k: positive integer, number of clusters
+    iterations: positive integer, maximum number of iterations
+    tol: non-negative float, stop early if the change in log likelihood
+         is less than or equal to tol
+    verbose: bool, if True print the log likelihood after 0 iterations,
+             every 10 iterations and after the last iteration
 
-    Returns:
-        pi: Cluster priors of shape (k,).
-        m: Cluster means of shape (k, d).
-        S: Covariance matrices of shape (k, d, d).
-        g: Posterior probabilities of shape (k, n).
-        log_likelihood: Final log likelihood.
-        Returns None values on failure.
+    Returns: pi, m, S, g, l, or None, None, None, None, None on failure
+        pi: numpy.ndarray of shape (k,), priors for each cluster
+        m: numpy.ndarray of shape (k, d), centroid means
+        S: numpy.ndarray of shape (k, d, d), covariance matrices
+        g: numpy.ndarray of shape (k, n), posterior probabilities
+        l: log likelihood of the model (held in `log_like` below)
     """
-    if (not isinstance(X, np.ndarray) or X.ndim != 2
-            or X.shape[0] == 0 or X.shape[1] == 0
-            or not isinstance(k, int) or k <= 0
-            or not isinstance(iterations, int) or iterations <= 0
-            or not isinstance(tol, (int, float)) or tol < 0
-            or not isinstance(verbose, bool)):
-        return None, None, None, None, None
+    fail = (None, None, None, None, None)
+    if not isinstance(X, np.ndarray) or X.ndim != 2:
+        return fail
+    if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
+        return fail
+    if X.shape[0] < k:
+        return fail
+    if (not isinstance(iterations, int) or isinstance(iterations, bool)
+            or iterations <= 0):
+        return fail
+    if (not isinstance(tol, (int, float)) or isinstance(tol, bool)
+            or tol < 0):
+        return fail
+    if not isinstance(verbose, bool):
+        return fail
 
-    # Initialize the GMM parameters
     pi, m, S = initialize(X, k)
-
     if pi is None or m is None or S is None:
-        return None, None, None, None, None
-
-    # Calculate the initial posterior probabilities
-    g, log_likelihood = expectation(X, pi, m, S)
-
-    if g is None or log_likelihood is None:
-        return None, None, None, None, None
+        return fail
+    g, log_like = expectation(X, pi, m, S)
+    if g is None or log_like is None:
+        return fail
 
     if verbose:
-        print("Log Likelihood after 0 iterations: {:.5f}".format(
-            log_likelihood
-        ))
+        print("Log Likelihood after 0 iterations: {}".format(
+            round(log_like, 5)))
 
-    # Perform the EM algorithm
-    for i in range(iterations):
-        previous_likelihood = log_likelihood
-
-        # Update the GMM parameters
+    for i in range(1, iterations + 1):
         pi, m, S = maximization(X, g)
-
         if pi is None or m is None or S is None:
-            return None, None, None, None, None
+            return fail
+        g, new_l = expectation(X, pi, m, S)
+        if g is None or new_l is None:
+            return fail
 
-        # Recalculate posterior probabilities
-        g, log_likelihood = expectation(X, pi, m, S)
-
-        if g is None or log_likelihood is None:
-            return None, None, None, None, None
-
-        # Check convergence
-        converged = abs(
-            log_likelihood - previous_likelihood
-        ) <= tol
-
-        if verbose and ((i + 1) % 10 == 0 or converged
-                        or i + 1 == iterations):
-            print("Log Likelihood after {} iterations: {:.5f}".format(
-                i + 1, log_likelihood
-            ))
-
+        converged = abs(new_l - log_like) <= tol
+        log_like = new_l
+        # print every 10 iterations and after the last one that runs
+        if verbose and (i % 10 == 0 or converged or i == iterations):
+            print("Log Likelihood after {} iterations: {}".format(
+                i, round(log_like, 5)))
         if converged:
             break
 
-    return pi, m, S, g, log_likelihood
+    return pi, m, S, g, log_like
