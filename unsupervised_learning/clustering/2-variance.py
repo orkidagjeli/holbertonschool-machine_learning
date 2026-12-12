@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
-"""Module for calculating total intra-cluster variance."""
+"""Module that calculates intra-cluster variance."""
 
 import numpy as np
 
 
 def variance(X, C):
-    """
-    Calculate the total intra-cluster variance of a dataset.
+    """Calculate the total intra-cluster variance.
 
-    X is a numpy.ndarray of shape (n, d) containing the data.
-    C is a numpy.ndarray of shape (k, d) containing centroids.
+    X is a numpy.ndarray of shape (n, d).
+    C is a numpy.ndarray of shape (k, d).
 
-    The variance is calculated by finding the squared Euclidean
-    distance between each data point and its nearest centroid,
-    then summing all the minimum distances.
-
-    Returns:
-        float: Total intra-cluster variance, or None on failure.
+    Returns the total variance, or None on failure.
     """
     # Validate the input arrays
     if (not isinstance(X, np.ndarray) or X.ndim != 2
@@ -25,16 +19,16 @@ def variance(X, C):
             or C.shape[0] == 0):
         return None
 
-    # Calculate the squared Euclidean distances
+    # Calculate squared Euclidean distances
     distances = np.sum(
         (X[:, np.newaxis, :] - C[np.newaxis, :, :]) ** 2,
         axis=2
     )
 
-    # Find the minimum squared distance for each data point
+    # Get the minimum squared distances
     min_distances = np.min(distances, axis=1)
 
-    # Sum all minimum distances to get total variance
+    # Calculate total variance
     var = np.sum(min_distances)
 
     return var
