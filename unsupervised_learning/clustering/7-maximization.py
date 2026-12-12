@@ -27,22 +27,21 @@ def maximization(X, g):
     if (n == 0 or d == 0 or k == 0 or g.shape[1] != n):
         return None, None, None
 
-    # Calculate the total probability assigned to each cluster
+    if (not np.all(np.isfinite(X))
+            or not np.all(np.isfinite(g))
+            or np.any(g < 0) or np.any(g > 1)):
+        return None, None, None
+
     nk = np.sum(g, axis=1)
 
     if np.any(nk == 0):
         return None, None, None
 
-    # Calculate the updated priors
     pi = nk / n
-
-    # Calculate the updated means
     m = np.dot(g, X) / nk[:, np.newaxis]
 
-    # Initialize covariance matrices
     S = np.zeros((k, d, d))
 
-    # Calculate the covariance matrix of each cluster
     for i in range(k):
         diff = X - m[i]
         weighted_diff = g[i, :, np.newaxis] * diff
